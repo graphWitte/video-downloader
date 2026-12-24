@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Скачать видео</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171717);--ink:light-dark(#141414,#f3f3f3);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dedede,#363636);--red:#d92d20;--bad:light-dark(#b42318,#ff8a7d)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{overflow-x:hidden}
+body{width:380px;margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Bahnschrift,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Кадр: он же индикатор загрузки. Скачанная часть цветная, остальное чёрно-белое */
+#frame{position:relative;height:206px;background:#000;overflow:hidden;--done:100%}
+#frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#gray{filter:grayscale(1) brightness(.45)}
+#color{clip-path:inset(0 calc(100% - var(--done)) 0 0);transition:clip-path .4s linear}
+#edge{position:absolute;inset:0 auto 0 var(--done);width:2px;margin-left:-1px;background:#fff;transition:left .4s linear}
+#percent{position:absolute;left:14px;bottom:8px;color:#fff;font-size:72px;font-stretch:75%;font-weight:600;line-height:.9;font-variant-numeric:tabular-nums;text-shadow:0 0 18px #000a}
+#length{position:absolute;right:0;bottom:0;padding:4px 8px;background:#000;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+
+#about{padding:14px 16px 12px}
+h1{margin:0;font-size:19px;line-height:1.22;font-weight:600;font-stretch:87%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#site{margin:4px 0 0;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+#site.bad{color:var(--bad)}
+#url{width:100%;margin-top:12px;padding:11px 0;border:0;border-bottom:2px solid var(--ink);background:none;font-size:16px;outline:0}#url:focus{border-color:var(--red)}
+
+#quality{display:grid;grid-template-columns:1.25fr repeat(4,1fr);margin:0;padding:0;border:0;border-top:1px solid var(--line)}
+#quality label{position:relative;display:grid;place-items:center;height:42px;cursor:pointer;font-variant-numeric:tabular-nums}
+#quality label:hover{background:light-dark(#f0f0f0,#262626)}
+#quality input{position:absolute;opacity:0}
+#quality label:has(:checked){background:var(--ink);color:var(--bg);font-weight:600}
+#quality label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:-4px}
+#quality label:has(:checked:focus-visible){outline-color:var(--bg)}
+
+#go{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;height:58px;padding:0 16px;background:var(--red);color:#fff;font-size:20px;font-weight:600}
+#go:hover{background:#b42318}
+#go b{font-weight:400;font-size:15px}
+#go.calm{background:var(--ink);color:var(--bg)}
+#go.calm:hover{background:light-dark(#333,#d2d2d2)}
+#go:focus-visible{outline-color:#fff;outline-offset:-5px}#go.calm:focus-visible{outline-color:var(--bg)}
+
+.text{color:var(--mute);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.text:hover{color:var(--ink);text-decoration-color:currentColor}
+#again{margin:10px 16px 0}
+
+details{padding:12px 16px 0;font-size:13px}summary{cursor:pointer;color:var(--mute)}
+.stream{display:block;width:100%;padding:8px 0;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stream:hover{text-decoration:underline}
+
+#jobs{max-height:128px;overflow-y:auto;scrollbar-width:thin}
+.job{display:grid;grid-template-columns:72px 1fr auto;gap:0 12px;align-items:center;padding:10px 16px 0}
+.thumb{position:relative;height:42px;background:light-dark(#e6e6e6,#2b2b2b);overflow:hidden;--done:100%}
+.thumb img{position:absolute;width:100%;height:100%;object-fit:cover}
+.thumb img:first-child{filter:grayscale(1) brightness(.5)}
+.thumb img+img{clip-path:inset(0 calc(100% - var(--done)) 0 0)}
+.thumb i{position:absolute;inset:auto auto 0 0;height:4px;width:var(--done);background:var(--red)}
+.job p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job p+p{color:var(--mute);font-size:12.5px}
+.job.error p+p{color:var(--bad);white-space:normal}
+.job .text{font-size:13px;padding:8px 0}
+
+footer{display:flex;justify-content:space-between;gap:16px;padding:14px 16px;font-size:13px}
+#note{margin:0;padding:10px 16px;background:light-dark(#f0f0f0,#262626);font-size:13px}#note:empty{display:none}
+
+/* Настройки */
+#settings header{display:flex;justify-content:space-between;align-items:baseline;padding:16px 16px 10px}
+h2{margin:0;font-size:24px;font-stretch:80%;font-weight:600}
+.set{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:13px 16px;border-top:1px solid var(--line)}
+.set small{grid-column:1;color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+label.set{cursor:pointer}
+.set input{grid-area:1/2/3/3;appearance:none;width:42px;height:24px;margin:0;border:2px solid var(--ink);cursor:pointer;background:linear-gradient(var(--ink) 0 0) 3px 50%/14px 14px no-repeat}
+.set input:checked{background-color:var(--ink);background-image:linear-gradient(var(--bg) 0 0);background-position:calc(100% - 3px) 50%}
+.set button{grid-area:1/2/3/3}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<main id="home">
+  <div id="frame" hidden><img id="gray" alt=""><img id="color" alt=""><span id="edge" hidden></span><span id="percent" hidden></span><span id="length" hidden></span></div>
+  <div id="about">
+    <h1 id="title"></h1>
+    <p id="site" role="status"></p>
+    <input id="url" type="url" aria-label="Ссылка на видео или звук" placeholder="https://" spellcheck="false" hidden>
+  </div>
+  <fieldset id="quality" aria-label="Качество">
+    <label title="Лучшее, какое есть"><input type="radio" name="q" value="best">Лучшее</label>
+    <label title="До 1080p"><input type="radio" name="q" value="1080">1080</label>
+    <label title="До 720p"><input type="radio" name="q" value="720">720</label>
+    <label title="До 480p"><input type="radio" name="q" value="480">480</label>
+    <label title="Только звук"><input type="radio" name="q" value="mp3">MP3</label>
+  </fieldset>
+  <button id="go"><span></span><b></b></button>
+  <button id="again" class="text" hidden>Скачать ещё раз</button>
+  <details id="streams" hidden><summary></summary><div></div></details>
+  <div id="jobs"></div>
+  <footer><button class="text" id="link">Другая ссылка</button><button class="text" id="clear" hidden>Очистить список</button><button class="text" id="opensettings">Настройки</button></footer>
+</main>
+
+<section id="settings" hidden>
+  <header><h2>Настройки</h2><button class="text" id="back">Назад</button></header>
+  <div class="set"><span>Куда сохранять</span><small id="folder"></small><button class="text" id="pick">Изменить</button></div>
+  <label class="set"><span>Кнопка на видео</span><small>Появляется при наведении, её можно перетащить</small><input id="buttons" type="checkbox"></label>
+  <label class="set" id="siterow" hidden><span></span><small>Крестик на кнопке тоже умеет её убирать</small><input id="siteon" type="checkbox"></label>
+  <label class="set"><span>Мой аккаунт</span><small>Если сайт не отдаёт видео без входа</small><input id="login" type="checkbox"></label>
+  <div class="set"><span>Обновить yt-dlp</span><small>Помогает, когда сайт перестал скачиваться</small><button class="text" id="update">Обновить</button></div>
+</section>
+<p id="note" role="status"></p>
+<script src="popup.js"></script>
+</body></html>

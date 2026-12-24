@@ -1,0 +1,6 @@
+*.exe
+*.pem
+setup/app.ico
+host/config.json
+host/host.bat
+host/com.local.video_downloader.json
