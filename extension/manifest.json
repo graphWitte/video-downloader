@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Скачать видео",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Скачивает видео, звук и картинки с YouTube и других сайтов.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyPTuSU6PUpSIdE5wq1/hKTsGwr/IFL1lKbTa8+cqMf1Fp5fuSEP8RRPSU6gqJgeuB5l1W7OGFumsBHGzlmVqzYHzTyJjbglxS2VBnDdiM0rHxGlPjnayfM1ni8DAwmgjpzWLpPn+5DqJSPMPEKV+SiN30jpXOhLJ129xw9fhe9rlMQi0JDblG7ePJtIpuT0++TfHDHqq1lngsJv9uGRRqIb1RkchtUyZVsL1f1RVxNsJLrrurTBqQz/JvoTP5sDn7kePMFjMNLv+pBXOan5eqIY5dR3E0de5rphn8TwydwKWGfweOhn5N6siJ1BWozWg3Zxz6liDJMEAbNWt70/1BwIDAQAB",
   "minimum_chrome_version": "116",

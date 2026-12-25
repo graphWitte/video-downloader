@@ -143,17 +143,50 @@ $('update').onclick = async () => {
   note(r?.text || 'Нет ответа от загрузчика');
   $('update').disabled = false;
 };
+// Новая версия: раз в неделю спрашиваем у GitHub её номер.
+const REPO = 'graphWitte/video-downloader';
+const DAY = 864e5;
+const longAgo = (time, days) => Math.abs(Date.now() - (time || 0)) > days * DAY;
+function isNewer(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  const i = x.findIndex((n, k) => n !== y[k]);
+  return i >= 0 && x[i] > y[i];
+}
+async function showNews() {
+  const s = await chrome.storage.local.get(['tellNew', 'newVersion', 'newCheckedAt', 'newClosedAt']);
+  if (s.tellNew === false) { $('news').hidden = true; return; }
+  if (longAgo(s.newCheckedAt, 7)) {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { credentials: 'omit', signal: AbortSignal.timeout(8000) });
+      const version = (await r.json()).tag_name?.match(/^v(\d+\.\d+\.\d+)$/)?.[1];
+      if (!version) throw new Error('no version');
+      s.newVersion = version;
+      await chrome.storage.local.set({ newVersion: version, newCheckedAt: Date.now() });
+    } catch {
+      await chrome.storage.local.set({ newCheckedAt: Date.now() - 6 * DAY }); // не вышло, попробуем завтра
+    }
+  }
+  const show = s.newVersion && isNewer(s.newVersion, chrome.runtime.getManifest().version) && longAgo(s.newClosedAt, 7);
+  if (show) put($('news').querySelector('span'), `Вышла версия ${s.newVersion}`);
+  $('news').hidden = !show || !$('tellnew').checked;
+}
+$('getnew').onclick = () => chrome.tabs.create({ url: `https://github.com/${REPO}/releases/latest` });
+$('nonews').onclick = () => { $('news').hidden = true; chrome.storage.local.set({ newClosedAt: Date.now() }); };
+$('tellnew').onchange = async () => { await chrome.storage.local.set({ tellNew: $('tellnew').checked }); showNews(); };
+
 chrome.storage.session.onChanged.addListener(c => { if (c.jobs) { jobs = c.jobs.newValue || []; render(); } });
 
 (async () => {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   linkMode = !isWeb(tab?.url);
-  const { quality: q = 'best', useLogin = true, buttons = true, hiddenSites = [] } = await chrome.storage.local.get(['quality', 'useLogin', 'buttons', 'hiddenSites']);
+  const { quality: q = 'best', useLogin = true, buttons = true, hiddenSites = [], tellNew = true } = await chrome.storage.local.get(['quality', 'useLogin', 'buttons', 'hiddenSites', 'tellNew']);
   (document.querySelector(`#quality [value="${q}"]`) || document.querySelector('#quality input')).checked = true;
   $('login').checked = useLogin;
   $('buttons').checked = buttons;
   $('siteon').checked = !hiddenSites.includes(site());
   showSite();
+  $('tellnew').checked = tellNew;
+  showNews();
   const saved = await chrome.storage.session.get(['jobs', 'media']);
   jobs = saved.jobs || [];
   render();
